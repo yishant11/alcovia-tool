@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { apiUrl } from "./api.js";
 import "./styles.css";
 
 const initialActor = { caller_id: "P014", role: "parent" };
@@ -90,7 +91,7 @@ function App() {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    fetch("/tools")
+    fetch(apiUrl("/tools"))
       .then(async (response) => {
         if (!response.ok) throw new Error("API unavailable");
         const payload = await response.json();
@@ -129,7 +130,7 @@ function App() {
     setBusy(true);
     setNotice("");
     try {
-      const response = await fetch(`/tools/${selected}`, {
+      const response = await fetch(apiUrl(`/tools/${selected}`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(requestPreview),
@@ -159,7 +160,7 @@ function App() {
       return;
     setBusy(true);
     try {
-      const response = await fetch("/reset", { method: "POST" });
+      const response = await fetch(apiUrl("/reset"), { method: "POST" });
       setResult({ status: response.status, payload: await response.json() });
       setNotice(
         response.ok

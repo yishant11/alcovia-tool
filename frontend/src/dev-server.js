@@ -23,6 +23,7 @@ const buildContext = await context({
   format: 'esm',
   target: ['es2020'],
   sourcemap: true,
+  define: { __ALCOVIA_API_BASE_URL__: JSON.stringify('') },
   logLevel: 'info',
 });
 await buildContext.watch();

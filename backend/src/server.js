@@ -6,8 +6,49 @@ import { ToolService } from "./toolService.js";
 
 const PORT = Number(process.env.PORT) || 3001;
 const MAX_BODY_BYTES = 64 * 1024;
+const configuredOrigins = (process.env.FRONTEND_ORIGIN ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+const allowedOrigins = new Set(
+  [
+    ...(configuredOrigins.length
+      ? []
+      : ["http://localhost:5173", "http://127.0.0.1:5173"]),
+    ...configuredOrigins,
+  ]
+    .map((origin) => {
+      try {
+        const url = new URL(origin);
+        return ["http:", "https:"].includes(url.protocol) ? url.origin : null;
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean),
+);
 const store = new DataStore();
 const service = new ToolService(store);
+
+function applyCors(request, response) {
+  response.setHeader("Vary", "Origin");
+  const origin = request.headers.origin;
+  if (!origin) return true;
+
+  let normalizedOrigin;
+  try {
+    normalizedOrigin = new URL(origin).origin;
+  } catch {
+    return false;
+  }
+  if (!allowedOrigins.has(normalizedOrigin)) return false;
+
+  response.setHeader("Access-Control-Allow-Origin", normalizedOrigin);
+  response.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  response.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  response.setHeader("Access-Control-Max-Age", "600");
+  return true;
+}
 
 const json = (response, statusCode, payload) => {
   response.writeHead(statusCode, {
@@ -52,6 +93,26 @@ const server = http.createServer(async (request, response) => {
     request.url,
     `http://${request.headers.host ?? "localhost"}`,
   );
+  const originAllowed = applyCors(request, response);
+  if (request.method === "OPTIONS") {
+    if (!originAllowed) {
+      json(response, 403, {
+        ok: false,
+        error: { code: "forbidden", message: "Origin is not allowed." },
+      });
+      return;
+    }
+    response.writeHead(204);
+    response.end();
+    return;
+  }
+  if (!originAllowed) {
+    json(response, 403, {
+      ok: false,
+      error: { code: "forbidden", message: "Origin is not allowed." },
+    });
+    return;
+  }
   if (request.method === "GET" && url.pathname === "/tools") {
     json(response, 200, { tools: publicToolDefinitions() });
     return;
@@ -102,7 +163,7 @@ const server = http.createServer(async (request, response) => {
   });
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, "0.0.0.0", () => {
   console.log(`Alcovia Tools API listening on http://localhost:${PORT}`);
 });
 

@@ -2,6 +2,9 @@
   "name": "alcovia-tools-api",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=20"
+  },
   "type": "module",
   "scripts": {
     "start": "node src/server.js",

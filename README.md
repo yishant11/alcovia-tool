@@ -2,6 +2,8 @@
 
 Node.js service for the eight scoped assistant tools, plus an optional React console for exercising them. The service uses only Node built-ins.
 
+Deployment setup for Vercel and Render is in [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ![Alcovia tool console](docs/screenshots/tool-console.png)
 
 ## Run
